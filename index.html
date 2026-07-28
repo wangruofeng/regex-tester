@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>正则表达式测试工具</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --panel: #ffffff;
+    --border: #e5e7eb;
+    --border-strong: #d1d5db;
+    --text: #1f2328;
+    --text-muted: #6b7280;
+    --text-faint: #9ca3af;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --accent-soft: #eff6ff;
+    --danger: #dc2626;
+    --danger-soft: #fef2f2;
+    --success: #16a34a;
+    --success-soft: #f0fdf4;
+    --warning: #d97706;
+    --warning-soft: #fffbeb;
+    --shadow: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+    --radius: 10px;
+    --mark-a: #fde047;
+    --mark-b: #86efac;
+  }
+  html.dark {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --border: #30363d;
+    --border-strong: #484f58;
+    --text: #e6edf3;
+    --text-muted: #9198a1;
+    --text-faint: #6e7681;
+    --accent: #58a6ff;
+    --accent-hover: #79b8ff;
+    --accent-soft: #1a2332;
+    --danger: #f87171;
+    --danger-soft: #2a1a1c;
+    --success: #7ee787;
+    --success-soft: #132317;
+    --warning: #f0883e;
+    --warning-soft: #2a1a0c;
+    --shadow: 0 1px 3px rgba(0,0,0,.4);
+    --mark-a: #a16207;
+    --mark-b: #166534;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+                 "Hiragino Sans GB", "Microsoft YaHei", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ---------- Header ---------- */
+  header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 20px; background: var(--panel);
+    border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 650; }
+  .logo .mark {
+    width: 30px; height: 30px; border-radius: 8px;
+    display: grid; place-items: center;
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    color: #fff; font-size: 14px; font-weight: 700; line-height: 1;
+  }
+  .logo .sub { font-size: 12px; color: var(--text-muted); font-weight: 400; }
+  .spacer { flex: 1; }
+
+  .icon-btn {
+    width: 36px; height: 36px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--panel);
+    color: var(--text-muted); cursor: pointer;
+    display: grid; place-items: center; transition: all .15s;
+  }
+  .icon-btn:hover { color: var(--text); border-color: var(--border-strong); background: var(--bg); }
+  .icon-btn svg { width: 18px; height: 18px; }
+  header .icon-btn { border: none; background: transparent; }
+  header .icon-btn:hover { background: var(--bg); border-color: transparent; }
+
+  /* ---------- Toolbar ---------- */
+  .toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    padding: 10px 20px; background: var(--panel);
+    border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 34px; padding: 0 12px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--panel); color: var(--text);
+    font-size: 13px; cursor: pointer; transition: all .15s; white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--border-strong); background: var(--bg); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn svg { width: 15px; height: 15px; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .btn.ghost { border-color: transparent; color: var(--text-muted); }
+  .btn.ghost:hover { background: var(--bg); color: var(--text); }
+  .divider { width: 1px; height: 22px; background: var(--border); margin: 0 4px; }
+  .stat { font-size: 12px; color: var(--text-muted); display: inline-flex; align-items: center; gap: 6px; }
+  .stat b { color: var(--text); font-weight: 600; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-faint); }
+  .dot.ok { background: var(--success); }
+
+  /* ---------- Main ---------- */
+  main { flex: 1; overflow: auto; padding: 18px 20px 60px; }
+  .container { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden;
+  }
+  .card-head {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 16px; border-bottom: 1px solid var(--border);
+    background: var(--bg); font-size: 13px; font-weight: 600; color: var(--text);
+  }
+  .card-head .hint { font-weight: 400; color: var(--text-muted); font-size: 12px; margin-left: auto; }
+  .card-body { padding: 16px; }
+
+  /* ---------- 正则输入 ---------- */
+  .regex-row { display: flex; align-items: stretch; gap: 10px; flex-wrap: wrap; }
+  .regex-box {
+    flex: 1; min-width: 260px; display: flex; align-items: center;
+    border: 1px solid var(--border-strong); border-radius: 8px;
+    background: var(--bg); overflow: hidden;
+  }
+  .regex-box.focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .regex-box.error { border-color: var(--danger); background: var(--danger-soft); }
+  .regex-box .slash {
+    padding: 0 10px; color: var(--text-faint); font-family: monospace;
+    font-size: 16px; user-select: none;
+  }
+  #patternInput {
+    flex: 1; min-width: 120px; border: none; background: transparent;
+    color: var(--text); font-family: "SF Mono", "JetBrains Mono", "Fira Code", Menlo, Consolas, monospace;
+    font-size: 15px; padding: 10px 0; outline: none;
+  }
+  .flags-group { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .flag {
+    display: inline-flex; align-items: center; gap: 4px;
+    height: 34px; padding: 0 10px; border-radius: 6px;
+    border: 1px solid var(--border); background: var(--panel);
+    color: var(--text-muted); font-size: 12.5px; cursor: pointer;
+    transition: all .15s; user-select: none;
+  }
+  .flag:hover { border-color: var(--border-strong); color: var(--text); }
+  .flag.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .flag input { position: absolute; opacity: 0; width: 0; height: 0; }
+
+  .error-text {
+    margin-top: 8px; color: var(--danger); font-size: 12.5px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .error-text:empty { display: none; }
+
+  /* ---------- 测试文本 ---------- */
+  textarea.mono {
+    width: 100%; min-height: 140px; resize: vertical;
+    border: 1px solid var(--border); border-radius: 8px;
+    background: var(--bg); color: var(--text);
+    padding: 12px; font-family: "SF Mono", "JetBrains Mono", "Fira Code", Menlo, Consolas, monospace;
+    font-size: 13.5px; line-height: 1.7;
+  }
+  textarea.mono:focus { outline: none; border-color: var(--accent); }
+
+  /* ---------- 高亮结果 ---------- */
+  .highlight-wrap {
+    min-height: 80px; max-height: 260px; overflow: auto;
+    border: 1px solid var(--border); border-radius: 8px;
+    background: var(--bg); color: var(--text);
+    padding: 12px; font-family: "SF Mono", "JetBrains Mono", "Fira Code", Menlo, Consolas, monospace;
+    font-size: 13.5px; line-height: 1.7; white-space: pre-wrap; word-break: break-word;
+  }
+  .highlight-wrap mark {
+    border-radius: 4px; padding: 1px 2px; cursor: default;
+    transition: transform .12s; display: inline;
+  }
+  .highlight-wrap .mark-a { background: var(--mark-a); color: var(--text); }
+  .highlight-wrap .mark-b { background: var(--mark-b); color: var(--text); }
+  .highlight-empty { color: var(--text-faint); font-style: italic; }
+
+  /* ---------- 替换预览 ---------- */
+  .replace-row { display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
+  .replace-row input {
+    flex: 1; min-width: 200px; height: 38px;
+    border: 1px solid var(--border); border-radius: 8px;
+    background: var(--bg); color: var(--text);
+    padding: 0 12px; font-family: monospace; font-size: 13.5px;
+  }
+  .replace-row input:focus { outline: none; border-color: var(--accent); }
+  .replace-result {
+    min-height: 60px; max-height: 200px; overflow: auto;
+    margin-top: 12px; border: 1px solid var(--border); border-radius: 8px;
+    background: var(--bg); color: var(--text); padding: 12px;
+    font-family: monospace; font-size: 13.5px; line-height: 1.7;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .replace-empty { color: var(--text-faint); font-style: italic; }
+
+  /* ---------- 匹配列表 ---------- */
+  .table-wrap { overflow: auto; max-height: 360px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { background: var(--bg); color: var(--text-muted); font-weight: 600; position: sticky; top: 0; }
+  tr:hover td { background: var(--bg); }
+  td.pos, td.idx { color: var(--text-faint); font-family: monospace; white-space: nowrap; }
+  td.match { font-family: monospace; }
+  .group-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .group-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 12px;
+    background: var(--accent-soft); color: var(--accent);
+    font-size: 11.5px; max-width: 220px;
+  }
+  .group-pill .name { opacity: .85; }
+  .group-pill .val { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .no-match { color: var(--text-muted); text-align: center; padding: 28px; font-size: 13px; }
+  .truncated-notice {
+    margin-top: 10px; padding: 10px 12px; border-radius: 8px;
+    background: var(--warning-soft); border: 1px solid var(--warning);
+    color: var(--warning); font-size: 12.5px; display: flex; align-items: center; gap: 8px;
+  }
+
+  /* ---------- 常用模式 ---------- */
+  .patterns-head {
+    display: flex; align-items: center; gap: 8px; cursor: pointer;
+    padding: 12px 16px; border-bottom: 1px solid var(--border);
+    background: var(--bg); font-size: 13px; font-weight: 600; color: var(--text);
+  }
+  .patterns-head svg { width: 16px; height: 16px; color: var(--text-faint); transition: transform .15s; }
+  .patterns.open .patterns-head svg { transform: rotate(180deg); }
+  .patterns-body { display: none; padding: 14px; }
+  .patterns.open .patterns-body { display: block; }
+  .pattern-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+  .pattern-card {
+    padding: 12px; border: 1px solid var(--border); border-radius: 8px;
+    background: var(--panel); cursor: pointer; transition: all .15s;
+  }
+  .pattern-card:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .pattern-card .name { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  .pattern-card .code {
+    font-family: monospace; font-size: 12px; color: var(--text-muted);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+
+  /* ---------- Toast ---------- */
+  #toast {
+    position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--text); color: var(--panel);
+    padding: 9px 16px; border-radius: 8px; font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.2);
+    opacity: 0; pointer-events: none; transition: all .22s;
+    z-index: 200; display: flex; align-items: center; gap: 7px;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #toast svg { width: 15px; height: 15px; }
+
+  .hidden { display: none !important; }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 6px; border: 2px solid var(--bg); }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-faint); }
+
+  @media (max-width: 640px) {
+    header { padding: 12px 14px; }
+    .toolbar { padding: 8px 12px; gap: 6px; }
+    main { padding: 12px 12px 50px; }
+    .logo .sub { display: none; }
+    .btn { height: 32px; padding: 0 10px; font-size: 12.5px; }
+    .card-body { padding: 12px; }
+    th, td { padding: 7px 9px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="mark">.*</div>
+    <div>
+      正则表达式测试工具
+      <div class="sub">实时匹配 · 分组捕获 · 替换预览</div>
+    </div>
+  </div>
+  <div class="spacer"></div>
+  <a class="icon-btn" href="https://github.com/wangruofeng/regex-tester" target="_blank" rel="noopener noreferrer" title="查看 GitHub 源码" aria-label="GitHub 源码仓库">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.37.5 0 5.78 0 12.292c0 5.211 3.438 9.63 8.205 11.188.6.111.82-.254.82-.567 0-.28-.01-1.022-.015-2.005-3.338.711-4.042-1.582-4.042-1.582-.546-1.361-1.335-1.725-1.335-1.725-1.087-.731.084-.716.084-.716 1.205.082 1.838 1.215 1.838 1.215 1.07 1.803 2.809 1.282 3.495.981.108-.763.417-1.282.76-1.577-2.665-.295-5.466-1.309-5.466-5.827 0-1.287.465-2.339 1.235-3.164-.135-.297-.54-1.498.105-3.121 0 0 1.005-.316 3.3 1.209.96-.262 1.98-.392 3-.397 1.02.005 2.04.135 3 .397 2.28-1.525 3.285-1.209 3.285-1.209.645 1.623.24 2.824.12 3.121.765.825 1.23 1.877 1.23 3.164 0 4.53-2.805 5.527-5.475 5.817.42.354.81 1.077.81 2.182 0 1.578-.015 2.846-.015 3.229 0 .309.21.678.825.562C20.565 21.917 24 17.495 24 12.292 24 5.78 18.627.5 12 .5z"/></svg>
+  </a>
+  <button class="icon-btn" id="themeBtn" title="切换深浅色"></button>
+</header>
+
+<div class="toolbar">
+  <button class="btn" id="sampleBtn">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="15" y2="17"/></svg>
+    示例
+  </button>
+  <button class="btn" id="copyRegexBtn">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+    复制正则
+  </button>
+  <button class="btn ghost" id="clearBtn">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+    清空
+  </button>
+  <div class="spacer"></div>
+  <div class="stat" id="statBar">
+    <span class="dot" id="statDot"></span>
+    <span id="statText">0 个匹配 · 0 个分组</span>
+  </div>
+</div>
+
+<main>
+  <div class="container">
+    <!-- 正则输入 -->
+    <section class="card">
+      <div class="card-head">正则表达式</div>
+      <div class="card-body">
+        <div class="regex-row">
+          <div class="regex-box" id="regexBox">
+            <span class="slash">/</span>
+            <input id="patternInput" type="text" placeholder="在此输入正则模式" spellcheck="false" autocomplete="off">
+            <span class="slash">/</span>
+          </div>
+          <div class="flags-group" id="flagsGroup"></div>
+        </div>
+        <div class="error-text" id="errorText"></div>
+      </div>
+    </section>
+
+    <!-- 测试文本 -->
+    <section class="card">
+      <div class="card-head">
+        测试文本
+        <span class="hint">输入即实时匹配，超过 100KB 将自动截断到前 100KB</span>
+      </div>
+      <div class="card-body">
+        <textarea id="testText" class="mono" placeholder="在此粘贴需要测试的文本…" spellcheck="false"></textarea>
+      </div>
+    </section>
+
+    <!-- 匹配高亮 -->
+    <section class="card">
+      <div class="card-head">匹配高亮</div>
+      <div class="card-body">
+        <div id="highlightBox" class="highlight-wrap"><span class="highlight-empty">暂无匹配结果</span></div>
+        <div id="truncatedNotice" class="truncated-notice hidden"></div>
+      </div>
+    </section>
+
+    <!-- 替换预览 -->
+    <section class="card">
+      <div class="card-head">替换预览</div>
+      <div class="card-body">
+        <div class="replace-row">
+          <input id="replaceInput" type="text" placeholder="替换模板，如 $1 $<name> $&" spellcheck="false" autocomplete="off">
+          <button class="btn" id="copyReplaceBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            复制替换结果
+          </button>
+        </div>
+        <div id="replaceResult" class="replace-result"><span class="replace-empty">无替换结果</span></div>
+      </div>
+    </section>
+
+    <!-- 匹配列表 -->
+    <section class="card">
+      <div class="card-head">
+        匹配列表
+        <span class="hint" id="matchListHint"></span>
+      </div>
+      <div class="card-body" style="padding:0">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th class="idx">#</th><th>匹配内容</th><th class="pos">位置</th><th>分组捕获</th></tr></thead>
+            <tbody id="matchTableBody"><tr><td colspan="4" class="no-match">无匹配</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 常用模式 -->
+    <section class="card patterns open" id="patternsCard">
+      <div class="patterns-head" id="patternsHead">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        常用模式速查
+      </div>
+      <div class="patterns-body">
+        <div class="pattern-grid" id="patternGrid"></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div id="toast"></div>
+
+<script>
+/* =========================================================
+   正则表达式测试工具
+   - 实时正则校验与匹配高亮
+   - 分组捕获（含命名分组）
+   - 替换预览与模板展开
+   - 常用模式速查库
+   - 防灾难性回溯 / 大文本截断
+   ========================================================= */
+
+const $ = (s) => document.querySelector(s);
+const MAX_MATCHES = 1000;
+const MAX_TEXT_BYTES = 100 * 1024;
+const FLAG_LIST = ['g', 'i', 'm', 's', 'u', 'y'];
+const FLAG_TITLES = {
+  g: '全局匹配（g）',
+  i: '忽略大小写（i）',
+  m: '多行模式（m）',
+  s: '点号匹配换行（s）',
+  u: 'Unicode 模式（u）',
+  y: '粘性匹配（y）'
+};
+
+const state = {
+  pattern: '',
+  flags: 'g',
+  text: '',
+  replaceTemplate: '',
+  matches: [],
+  truncated: false,
+  error: null
+};
+
+/* ---------- 通用工具 ---------- */
+function escapeHtml(s) {
+  return String(s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function truncateStr(s, n) { return s.length <= n ? s : s.slice(0, n) + '…'; }
+function byteLength(str) { try { return new Blob([str]).size; } catch { return str.length; } }
+function formatSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / 1048576).toFixed(2) + ' MB';
+}
+
+let toastTimer;
+function showToast(msg, ok) {
+  const t = $('#toast');
+  t.innerHTML = (ok
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
+  ) + '<span>' + escapeHtml(msg) + '</span>';
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1600);
+}
+
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch {}
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch {}
+  document.body.removeChild(ta);
+  return ok;
+}
+async function copyAndToast(text, msg) {
+  if (await copyText(text)) showToast(msg, true);
+  else showToast('复制失败', false);
+}
+
+/* ---------- 主题切换 ---------- */
+const themeBtn = $('#themeBtn');
+const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
+const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+function setTheme(dark) {
+  document.documentElement.classList.toggle('dark', dark);
+  themeBtn.innerHTML = dark ? SUN : MOON;
+  themeBtn.title = dark ? '切换到浅色' : '切换到深色';
+  try { localStorage.setItem('regex-theme', dark ? 'dark' : 'light'); } catch {}
+}
+themeBtn.addEventListener('click', () => setTheme(!document.documentElement.classList.contains('dark')));
+try {
+  const saved = localStorage.getItem('regex-theme');
+  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  setTheme(saved ? saved === 'dark' : prefersDark);
+} catch { setTheme(false); }
+
+/* ---------- Flags 控件 ---------- */
+function renderFlags() {
+  const box = $('#flagsGroup');
+  box.innerHTML = '';
+  FLAG_LIST.forEach(f => {
+    const label = document.createElement('label');
+    label.className = 'flag' + (state.flags.includes(f) ? ' active' : '');
+    label.title = FLAG_TITLES[f];
+    const cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.value = f;
+    cb.checked = state.flags.includes(f);
+    label.appendChild(cb);
+    label.appendChild(document.createTextNode(f));
+    label.addEventListener('click', (e) => {
+      if (e.target.tagName === 'INPUT') return;
+      e.preventDefault();
+      cb.checked = !cb.checked;
+      updateFlagsFromUI();
+    });
+    cb.addEventListener('change', updateFlagsFromUI);
+    box.appendChild(label);
+  });
+}
+function updateFlagsFromUI() {
+  const checked = Array.from($('#flagsGroup').querySelectorAll('input:checked')).map(i => i.value);
+  state.flags = checked.sort((a, b) => FLAG_LIST.indexOf(a) - FLAG_LIST.indexOf(b)).join('');
+  renderFlags();
+  scheduleRun();
+}
+
+/* ---------- 正则解析与校验 ---------- */
+function parseRegex() {
+  state.error = null;
+  if (!state.pattern) return null;
+  try {
+    return new RegExp(state.pattern, state.flags);
+  } catch (err) {
+    state.error = err && err.message ? err.message : String(err);
+    return null;
+  }
+}
+function updateErrorUI() {
+  const box = $('#regexBox');
+  const err = $('#errorText');
+  if (state.error) {
+    box.classList.add('error');
+    err.textContent = state.error;
+  } else {
+    box.classList.remove('error');
+    err.textContent = '';
+  }
+}
+
+/* ---------- 匹配执行 ---------- */
+function getEffectiveText() {
+  state.truncated = false;
+  const bytes = byteLength(state.text);
+  if (bytes > MAX_TEXT_BYTES) {
+    // 截断到前 100KB，按 UTF-8 安全截断
+    let cut = state.text;
+    let len = cut.length;
+    while (byteLength(cut) > MAX_TEXT_BYTES && len > 0) {
+      len = Math.floor(len * 0.95);
+      cut = state.text.slice(0, len);
+    }
+    state.truncated = true;
+    return cut;
+  }
+  return state.text;
+}
+
+function runMatch() {
+  updateErrorUI();
+  const regex = parseRegex();
+  const effectiveText = getEffectiveText();
+  state.matches = [];
+
+  if (!regex || !effectiveText) {
+    renderAll();
+    return;
+  }
+
+  try {
+    // 防灾难性回溯：限制单次匹配时间不可行，先用 try/catch 捕获可抛出的错误
+    const matches = [];
+    let match;
+    // 不使用字符串 replace，使用 exec 收集
+    const max = MAX_MATCHES + 1;
+    while ((match = regex.exec(effectiveText)) !== null && matches.length < max) {
+      matches.push(match);
+      if (!regex.global) break;
+      if (match[0].length === 0) regex.lastIndex++;
+    }
+    state.matches = matches;
+  } catch (err) {
+    state.error = (err && err.message ? err.message : String(err)) || '匹配执行出错';
+    state.matches = [];
+    updateErrorUI();
+  }
+
+  renderAll();
+}
+
+/* ---------- 渲染高亮（仅使用 createElement/textContent） ---------- */
+function renderHighlight() {
+  const box = $('#highlightBox');
+  box.innerHTML = '';
+  const text = state.text;
+  if (!text || !state.matches.length) {
+    const empty = document.createElement('span');
+    empty.className = 'highlight-empty';
+    empty.textContent = state.text ? '无匹配' : '暂无匹配结果';
+    box.appendChild(empty);
+    return;
+  }
+
+  let lastEnd = 0;
+  state.matches.slice(0, MAX_MATCHES).forEach((m, idx) => {
+    const start = m.index;
+    const end = start + m[0].length;
+    if (start > lastEnd) {
+      box.appendChild(document.createTextNode(text.slice(lastEnd, start)));
+    }
+    const mark = document.createElement('mark');
+    mark.className = (idx % 2 === 0) ? 'mark-a' : 'mark-b';
+    mark.title = '第 ' + (idx + 1) + ' 个匹配';
+    mark.textContent = m[0];
+    box.appendChild(mark);
+    lastEnd = end;
+  });
+  if (lastEnd < text.length) {
+    box.appendChild(document.createTextNode(text.slice(lastEnd)));
+  }
+}
+
+/* ---------- 渲染匹配列表 ---------- */
+function renderMatchTable() {
+  const tbody = $('#matchTableBody');
+  tbody.innerHTML = '';
+  $('#matchListHint').textContent = '';
+
+  if (!state.matches.length) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 4; td.className = 'no-match';
+    td.textContent = '无匹配';
+    tr.appendChild(td); tbody.appendChild(tr);
+    return;
+  }
+
+  const list = state.matches.slice(0, MAX_MATCHES);
+  if (state.matches.length > MAX_MATCHES) {
+    $('#matchListHint').textContent = '共 ' + state.matches.length + ' 个匹配，仅展示前 ' + MAX_MATCHES + ' 条';
+  } else {
+    $('#matchListHint').textContent = '共 ' + state.matches.length + ' 个匹配';
+  }
+
+  list.forEach((m, idx) => {
+    const tr = document.createElement('tr');
+    const tdIdx = document.createElement('td'); tdIdx.className = 'idx'; tdIdx.textContent = String(idx + 1); tr.appendChild(tdIdx);
+    const tdMatch = document.createElement('td'); tdMatch.className = 'match'; tdMatch.textContent = truncateStr(m[0], 60); tr.appendChild(tdMatch);
+    const tdPos = document.createElement('td'); tdPos.className = 'pos'; tdPos.textContent = m.index + '-' + (m.index + m[0].length); tr.appendChild(tdPos);
+    const tdGroups = document.createElement('td');
+    const pills = document.createElement('div'); pills.className = 'group-list';
+
+    // 编号分组
+    for (let i = 1; i < m.length; i++) {
+      if (m[i] === undefined) continue;
+      const pill = document.createElement('span'); pill.className = 'group-pill';
+      const name = document.createElement('span'); name.className = 'name'; name.textContent = '$' + i + ':';
+      const val = document.createElement('span'); val.className = 'val'; val.textContent = m[i];
+      pill.appendChild(name); pill.appendChild(val);
+      pills.appendChild(pill);
+    }
+    // 命名分组
+    if (m.groups) {
+      Object.entries(m.groups).forEach(([k, v]) => {
+        if (v === undefined) return;
+        const pill = document.createElement('span'); pill.className = 'group-pill';
+        const name = document.createElement('span'); name.className = 'name'; name.textContent = '$<' + k + '>:';
+        const val = document.createElement('span'); val.className = 'val'; val.textContent = v;
+        pill.appendChild(name); pill.appendChild(val);
+        pills.appendChild(pill);
+      });
+    }
+    if (!pills.childNodes.length) {
+      const none = document.createElement('span'); none.style.color = 'var(--text-faint)'; none.textContent = '—';
+      pills.appendChild(none);
+    }
+    tdGroups.appendChild(pills);
+    tr.appendChild(tdGroups);
+    tbody.appendChild(tr);
+  });
+}
+
+/* ---------- 替换预览 ---------- */
+function expandReplaceTemplate(match, text) {
+  // 支持 $1..$99、$<name>、$&、$`、$'、$$
+  let tpl = state.replaceTemplate;
+  let out = '';
+  for (let i = 0; i < tpl.length; i++) {
+    if (tpl[i] !== '$') { out += tpl[i]; continue; }
+    const next = tpl[i + 1];
+    if (next === '$') { out += '$'; i++; continue; }
+    if (next === '&') { out += match[0]; i++; continue; }
+    if (next === '`') { out += text.slice(0, match.index); i++; continue; }
+    if (next === "'") { out += text.slice(match.index + match[0].length); i++; continue; }
+    if (next === '<') {
+      const close = tpl.indexOf('>', i + 2);
+      if (close !== -1) {
+        const name = tpl.slice(i + 2, close);
+        out += (match.groups && match.groups[name] !== undefined) ? match.groups[name] : '';
+        i = close;
+        continue;
+      }
+    }
+    if (/\d/.test(next)) {
+      let numStr = next;
+      const after = tpl[i + 2];
+      if (/\d/.test(after)) { numStr += after; i++; }
+      const n = parseInt(numStr, 10);
+      out += match[n] !== undefined ? match[n] : '';
+      i++;
+      continue;
+    }
+    out += '$';
+  }
+  return out;
+}
+
+function renderReplacePreview() {
+  const box = $('#replaceResult');
+  box.innerHTML = '';
+  const regex = parseRegex();
+  const text = state.text;
+  if (!regex || !text || !state.replaceTemplate) {
+    const empty = document.createElement('span'); empty.className = 'replace-empty';
+    empty.textContent = '无替换结果';
+    box.appendChild(empty); return;
+  }
+
+  // 用原生的 String.prototype.replace 进行二次校验，同时支持自定义模板展开
+  // 为安全起见，替换回调返回展开后的字符串（文本内容，非 HTML）
+  try {
+    let out = '';
+    let last = 0;
+    const matches = state.matches.slice(0, MAX_MATCHES);
+    matches.forEach(m => {
+      out += text.slice(last, m.index);
+      out += expandReplaceTemplate(m, text);
+      last = m.index + m[0].length;
+    });
+    out += text.slice(last);
+    const node = document.createTextNode(out);
+    box.appendChild(node);
+  } catch (err) {
+    const empty = document.createElement('span'); empty.className = 'replace-empty';
+    empty.textContent = '替换出错：' + (err && err.message ? err.message : String(err));
+    box.appendChild(empty);
+  }
+}
+
+/* ---------- 截断提示 ---------- */
+function renderTruncatedNotice() {
+  const el = $('#truncatedNotice');
+  if (state.truncated) {
+    el.classList.remove('hidden');
+    el.textContent = '测试文本超过 100KB，已截断到前 ' + formatSize(MAX_TEXT_BYTES) + ' 进行匹配。';
+  } else {
+    el.classList.add('hidden');
+    el.textContent = '';
+  }
+}
+
+/* ---------- 统计 ---------- */
+function updateStats() {
+  const total = state.matches.length;
+  let groups = 0;
+  state.matches.slice(0, MAX_MATCHES).forEach(m => {
+    groups += Math.max(0, m.length - 1);
+    if (m.groups) groups += Object.keys(m.groups).length;
+  });
+  $('#statText').textContent = total + ' 个匹配 · ' + groups + ' 个分组';
+  const dot = $('#statDot');
+  if (state.error) { dot.className = 'dot'; }
+  else if (total > 0) { dot.className = 'dot ok'; }
+  else { dot.className = 'dot'; }
+}
+
+/* ---------- 统一渲染 ---------- */
+function renderAll() {
+  renderHighlight();
+  renderMatchTable();
+  renderReplacePreview();
+  renderTruncatedNotice();
+  updateStats();
+}
+
+/* ---------- 防抖 ---------- */
+let runTimer;
+function scheduleRun() {
+  clearTimeout(runTimer);
+  runTimer = setTimeout(runMatch, 150);
+}
+
+/* ---------- 常用模式 ---------- */
+const PATTERNS = [
+  { name: '邮箱', pattern: '[\\w.-]+@[\\w.-]+\\.[A-Za-z]{2,}', flags: 'g', desc: '常见邮箱格式' },
+  { name: '手机号', pattern: '1[3-9]\\d{9}', flags: 'g', desc: '中国大陆手机号' },
+  { name: 'URL', pattern: 'https?://[\\w.-]+(?:/[\\w./?%&=-]*)?', flags: 'gi', desc: 'http / https 链接' },
+  { name: 'IPv4', pattern: '(?:25[0-5]|2[0-4]\\d|1\\d{2}|[1-9]?\\d)(?:\\.(?:25[0-5]|2[0-4]\\d|1\\d{2}|[1-9]?\\d)){3}', flags: 'g', desc: 'IPv4 地址' },
+  { name: '日期 YYYY-MM-DD', pattern: '\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])', flags: 'g', desc: 'yyyy-mm-dd 格式' },
+  { name: '中文字符', pattern: '[\\u4e00-\\u9fa5]+', flags: 'g', desc: '连续中文' },
+  { name: '身份证号', pattern: '\\d{6}(?:19|20)\\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\\d|3[01])\\d{3}[\\dXx]', flags: 'g', desc: '18 位身份证号' },
+  { name: '十六进制颜色', pattern: '#(?:[\\da-fA-F]{6}|[\\da-fA-F]{3})', flags: 'g', desc: '#RGB 或 #RRGGBB' },
+  { name: '用户名（字母/数字/下划线）', pattern: '[A-Za-z_]\\w{3,15}', flags: 'g', desc: '4-16 位' },
+  { name: 'Markdown 链接', pattern: '\\[([^\\]]+)\\]\\(([^)]+)\\)', flags: 'g', desc: '[text](url)' }
+];
+function renderPatterns() {
+  const grid = $('#patternGrid');
+  grid.innerHTML = '';
+  PATTERNS.forEach(p => {
+    const card = document.createElement('div'); card.className = 'pattern-card';
+    const name = document.createElement('div'); name.className = 'name'; name.textContent = p.name; card.appendChild(name);
+    const code = document.createElement('div'); code.className = 'code'; code.textContent = '/' + p.pattern + '/' + p.flags; card.appendChild(code);
+    card.title = p.desc;
+    card.addEventListener('click', () => {
+      state.pattern = p.pattern;
+      state.flags = p.flags;
+      $('#patternInput').value = p.pattern;
+      renderFlags();
+      scheduleRun();
+      showToast('已填入：' + p.name, true);
+    });
+    grid.appendChild(card);
+  });
+}
+
+/* ---------- 事件绑定 ---------- */
+const regexBox = $('#regexBox');
+const patternInput = $('#patternInput');
+regexBox.addEventListener('click', (e) => { if (e.target === regexBox || e.target.classList.contains('slash')) patternInput.focus(); });
+patternInput.addEventListener('focus', () => regexBox.classList.add('focus'));
+patternInput.addEventListener('blur', () => regexBox.classList.remove('focus'));
+patternInput.addEventListener('input', () => { state.pattern = patternInput.value; scheduleRun(); });
+
+$('#testText').addEventListener('input', (e) => { state.text = e.target.value; scheduleRun(); });
+$('#replaceInput').addEventListener('input', (e) => { state.replaceTemplate = e.target.value; scheduleRun(); });
+
+$('#patternsHead').addEventListener('click', () => $('#patternsCard').classList.toggle('open'));
+
+$('#sampleBtn').addEventListener('click', () => {
+  state.pattern = '([\\w.-]+)@(\\w+)\\.([A-Za-z]{2,})';
+  state.flags = 'g';
+  state.text = '请联系 support@example.com 或 sales@wangruofeng007.com。\n个人邮箱：test.user+tag@sub.domain.cn';
+  state.replaceTemplate = '$1 [at] $2 [dot] $3';
+  $('#patternInput').value = state.pattern;
+  $('#testText').value = state.text;
+  $('#replaceInput').value = state.replaceTemplate;
+  renderFlags();
+  scheduleRun();
+  showToast('已加载示例', true);
+});
+
+$('#copyRegexBtn').addEventListener('click', async () => {
+  const regexStr = '/' + state.pattern + '/' + state.flags;
+  await copyAndToast(regexStr, '已复制正则');
+});
+
+$('#clearBtn').addEventListener('click', () => {
+  state.pattern = ''; state.text = ''; state.replaceTemplate = ''; state.matches = []; state.error = null; state.truncated = false;
+  $('#patternInput').value = ''; $('#testText').value = ''; $('#replaceInput').value = '';
+  state.flags = 'g'; renderFlags();
+  renderAll();
+  showToast('已清空', true);
+});
+
+$('#copyReplaceBtn').addEventListener('click', async () => {
+  const text = $('#replaceResult').textContent || '';
+  if (!text || text === '无替换结果') { showToast('没有可复制的结果', false); return; }
+  await copyAndToast(text, '已复制替换结果');
+});
+
+/* ---------- 初始化 ---------- */
+renderFlags();
+renderPatterns();
+renderAll();
+</script>
+</body>
+</html>

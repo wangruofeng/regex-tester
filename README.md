@@ -33,6 +33,6 @@ open index.html        # macOS
 
 已通过 GitHub Pages 部署，可直接访问：
 
-🔗 **https://blog.wangruofeng007.com/regex-tester/**
+🔗 **https://wangruofeng.github.io/regex-tester/**
 
 源码仓库：https://github.com/wangruofeng/regex-tester
